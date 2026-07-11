@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+
+    <head>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>Wallet - Enviar Dinero</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+        <style>
+
+            body{
+                background:#f2f5f9;
+            }
+
+            .container{
+                max-width:450px;
+                margin-top:50px;
+            }
+
+            .card{
+                border-radius:15px;
+                box-shadow:0px 5px 15px rgba(0,0,0,.2);
+            }
+
+            h2{
+                text-align:center;
+                margin-bottom:20px;
+            }
+
+            .btn{
+                width:100%;
+                margin-top:10px;
+            }
+
+            #formNuevoContacto{
+                display:none;
+                border:1px solid #dee2e6;
+                border-radius:10px;
+                padding:15px;
+                margin-top:10px;
+                background:#f8f9fa;
+            }
+
+            .contactoEncontrado.seleccionado{
+                background-color:#007bff;
+                color:#fff;
+            }
+
+        </style>
+
+    </head>
+
+    <body>
+
+        <div class="container">
+
+            <div class="card p-4">
+
+                <h2>Enviar Dinero</h2>
+
+                <div class="form-group">
+
+                    <label>Buscar contacto</label>
+                    <input type="text" id="buscar" class="form-control" placeholder="Ingrese un nombre o alias">
+
+                </div>
+
+                <button id="btnBuscar" class="btn btn-info">Buscar</button>
+                <div id="resultadoBusqueda"></div>
+
+                <button id="btnNuevoContacto" class="btn btn-success">Agregar nuevo contacto</button>
+
+                <!-- Formulario de nuevo contacto: oculto por defecto, se muestra/oculta con jQuery -->
+                <div id="formNuevoContacto">
+
+                    <label>Nombre y Apellido</label>
+                    <input type="text" id="nombreContacto" class="form-control" placeholder="Ingrese el nombre completo">
+
+                    <label class="mt-2">CBU</label>
+                    <input type="text" id="cbu" class="form-control" placeholder="Ingrese el CBU (22 dígitos)">
+
+                    <label class="mt-2">Alias</label>
+                    <input type="text" id="alias" class="form-control" placeholder="Ingrese el alias">
+
+                    <label class="mt-2">Banco</label>
+                    <input type="text" id="banco" class="form-control" placeholder="Ingrese el banco">
+
+                    <button id="btnGuardarContacto" class="btn btn-success">Guardar</button>
+                    <button id="btnCancelarContacto" class="btn btn-secondary">Cancelar</button>
+
+                </div>
+
+                <hr>
+
+                <div class="form-group">
+
+                    <label>Destinatario</label>
+
+                    <input type="text"
+                    id="destinatario"
+                    class="form-control"
+                    readonly>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Monto</label>
+                    <input type="number" id="monto" class="form-control" min="0">
+
+                </div>
+
+                <button id="btnEnviarDinero" class="btn btn-primary" style="display:none;">Enviar Dinero</button>
+
+                <button id="btnVolver" class="btn btn-secondary">Volver al menú</button>
+
+                <div id="alert-container"></div>
+                <div id="mensaje"></div>
+
+            </div>
+
+        </div>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
+
+        <script>
+
+            $(document).ready(function(){
+
+                let usuario = localStorage.getItem("usuario");
+                if(usuario === null){
+                    window.location.href = "login.html";
+                    return;
+                }
+
+                const mensaje = $("#mensaje");
+
+                $("#monto, #buscar").on("input", function(){
+                    mensaje.empty();
+                });
+
+                $("#btnBuscar").click(buscarContacto);
+                $("#btnNuevoContacto").click(mostrarFormNuevoContacto);
+                $("#btnCancelarContacto").click(ocultarFormNuevoContacto);
+                $("#btnGuardarContacto").click(guardarContacto);
+                $("#btnEnviarDinero").click(enviarDinero);
+                $("#btnVolver").click(volverMenu);
+
+                $(document).on("click", ".contactoEncontrado", function(){
+
+                    let nombre = $(this).data("nombre");
+
+                    // Resaltar visualmente el contacto seleccionado
+                    $(".contactoEncontrado").removeClass("seleccionado");
+                    $(this).addClass("seleccionado");
+
+                    $("#destinatario").val(nombre);
+
+                    $("#btnEnviarDinero").show();
+
+                });
+
+                function mostrarFormNuevoContacto(){
+                    $("#formNuevoContacto").slideDown();
+                }
+
+                function ocultarFormNuevoContacto(){
+                    $("#formNuevoContacto").slideUp();
+                    limpiarFormContacto();
+                }
+
+                function limpiarFormContacto(){
+                    $("#nombreContacto").val("");
+                    $("#cbu").val("");
+                    $("#alias").val("");
+                    $("#banco").val("");
+                }
+
+                function buscarContacto(){
+
+                    let nombre = $("#buscar").val().toLowerCase().trim();
+                    let contactos = JSON.parse(localStorage.getItem("contactos")) || [];
+
+                    if(nombre === ""){
+                        mensaje.html(`
+                            <div class="alert alert-danger">
+                                Ingrese un nombre.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    let resultados = contactos.filter(function(contacto){
+
+                        return contacto.nombre.toLowerCase().includes(nombre) ||
+                            contacto.alias.toLowerCase().includes(nombre);
+
+                    });
+
+                    if(resultados.length === 0){
+
+                        $("#resultadoBusqueda").html(`
+                            <div class="alert alert-warning">
+                                No se encontraron contactos.
+                            </div>
+                        `);
+
+                        $("#btnEnviarDinero").hide();
+                        $("#destinatario").val("");
+
+                        return;
+                    }
+
+                    let html = "";
+
+                    resultados.forEach(function(contacto){
+
+                        html += `
+                            <button
+                                class="btn btn-outline-primary contactoEncontrado"
+                                data-nombre="${contacto.nombre}">
+                                ${contacto.nombre} - ${contacto.alias}
+                            </button>
+                        `;
+
+                    });
+
+                    $("#resultadoBusqueda").html(html);
+
+                }
+
+                function guardarContacto(){
+
+                    let contacto = $("#nombreContacto").val().trim();
+                    let cbu = $("#cbu").val().trim();
+                    let alias = $("#alias").val().trim();
+                    let banco = $("#banco").val().trim();
+
+                    if(contacto === "" || cbu === "" || alias === "" || banco === ""){
+                        mensaje.html(`
+                            <div class="alert alert-danger">
+                                Complete todos los campos.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    // Validación de formato de CBU: 22 dígitos numéricos
+                    if(!/^\d{22}$/.test(cbu)){
+                        mensaje.html(`
+                            <div class="alert alert-danger">
+                                El CBU debe tener 22 dígitos numéricos.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    let contactos = JSON.parse(localStorage.getItem("contactos")) || [];
+
+                    contactos.push({
+                        nombre: contacto,
+                        cbu: cbu,
+                        alias: alias,
+                        banco: banco
+                    });
+
+                    localStorage.setItem("contactos", JSON.stringify(contactos));
+
+                    mensaje.html(`
+                        <div class="alert alert-success">
+                            Contacto agregado correctamente.
+                        </div>
+                    `);
+
+                    ocultarFormNuevoContacto();
+
+                }
+
+                function enviarDinero(){
+
+                    let monto = Number($("#monto").val());
+                    let destinatario = $("#destinatario").val();
+
+                    if(destinatario === ""){
+                        mensaje.html(`
+                            <div class="alert alert-danger">
+                                Debe ingresar un destinatario.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    if(!monto || monto <= 0){
+                        mensaje.html(`
+                            <div class="alert alert-danger">
+                                Monto inválido.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    let saldo = Number(localStorage.getItem("saldo")) || 0;
+
+                    if(monto > saldo){
+                        mensaje.html(`
+                            <div class="alert alert-danger">
+                                Saldo insuficiente.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    $("#btnEnviarDinero").prop("disabled", true).text("Enviando...");
+
+                    saldo -= monto;
+
+                    localStorage.setItem("saldo", saldo);
+
+                    let movimientos = JSON.parse(localStorage.getItem("movimientos")) || [];
+
+                    movimientos.push({
+                        tipo: "envio",
+                        descripcion: "Envío a " + destinatario,
+                        monto: -monto
+                    });
+
+                    localStorage.setItem("movimientos", JSON.stringify(movimientos));
+
+                    // Alerta de Bootstrap creada dinámicamente
+                    let alerta = $(`
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            Transferencia realizada correctamente.
+                        </div>
+                    `);
+
+                    $("#alert-container").html(alerta);
+
+                    $("#btnEnviarDinero").hide();
+                    $("#monto").val("");
+
+                    setTimeout(function(){
+                        window.location.href = "menu.html";
+                    }, 2000);
+
+                }
+
+                function volverMenu(){
+                    window.location.href = "menu.html";
+                }
+
+            });
+
+        </script>
+
+    </body>
+
+</html>
