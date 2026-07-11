@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+
+    <head>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>Wallet - Últimos Movimientos</title>
+
+        <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+        <style>
+
+            body{
+                background:#f2f5f9;
+            }
+
+            .container{
+                max-width:400px;
+                margin-top:70px;
+            }
+
+            .card{
+                border-radius:15px;
+                box-shadow:0px 5px 15px rgba(0,0,0,.2);
+            }
+
+            h2{
+                text-align:center;
+                margin-bottom:20px;
+            }
+
+            .movimiento-item{
+                font-size:16px;
+                padding:12px 15px;
+                background:#fff;
+                border-radius:10px;
+                margin-top:12px;
+            }
+
+            .monto-positivo{
+                color:#28a745;
+                font-weight:bold;
+            }
+
+            .monto-negativo{
+                color:#dc3545;
+                font-weight:bold;
+            }
+
+            .btn{
+                width:100%;
+                margin-top:15px;
+            }
+
+        </style>
+
+    </head>
+
+    <body>
+
+        <div class="container">
+
+            <div class="card p-4">
+
+                <h2>Últimos Movimientos</h2>
+
+                <select id="filtro" class="form-control">
+
+                    <option value="todos">Todos</option>
+                    <option value="compra">Compra</option>
+                    <option value="deposito">Depósito</option>
+                    <option value="envio">Transferencia enviada</option>
+
+                </select>
+
+                <div id="movimientos"></div>
+
+                <button id="btnVolver" class="btn btn-primary">Volver al Menú Principal</button>
+
+            </div>
+
+        </div>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
+
+        <script>
+
+            $(document).ready(function(){
+
+                let usuario = localStorage.getItem("usuario");
+                if(usuario === null){
+                    window.location.href = "login.html";
+                    return;
+                }
+
+                $("#btnVolver").click(volverMenu);
+
+                $("#filtro").change(function(){
+                    mostrarUltimosMovimientos($(this).val());
+                });
+
+                function mostrarUltimosMovimientos(filtro = "todos"){
+
+                    let movimientos = JSON.parse(localStorage.getItem("movimientos")) || [];
+                    let contenedor = $("#movimientos");
+
+                    let movimientosFiltrados = movimientos.filter(function(movimiento){
+                        return filtro === "todos" || movimiento.tipo === filtro;
+                    });
+
+                    if(movimientosFiltrados.length === 0){
+                        contenedor.html(`
+                            <div class="alert alert-warning mt-3">
+                                No hay movimientos para mostrar.
+                            </div>
+                        `);
+                        return;
+                    }
+
+                    let html = "";
+
+                    // Mostramos los más recientes primero
+                    movimientosFiltrados.slice().reverse().forEach(function(movimiento){
+
+                        let claseMonto = movimiento.monto >= 0 ? "monto-positivo" : "monto-negativo";
+                        let signo = movimiento.monto >= 0 ? "+" : "";
+
+                        html += `
+                            <div class="movimiento-item">
+                                <div>${movimiento.descripcion}</div>
+                                <div>Tipo: ${getTipoTransaccion(movimiento.tipo)}</div>
+                                <div class="${claseMonto}">
+                                    Monto: ${signo}$${movimiento.monto.toLocaleString("es-CL")}
+                                </div>
+                            </div>
+                        `;
+
+                    });
+
+                    contenedor.html(html);
+
+                }
+
+                function getTipoTransaccion(tipo){
+
+                    if(tipo === "envio"){
+                        return "Transferencia enviada";
+                    }
+
+                    if(tipo === "deposito"){
+                        return "Depósito";
+                    }
+
+                    if(tipo === "compra"){
+                        return "Compra";
+                    }
+
+                    return "Otro";
+
+                }
+
+                function volverMenu(){
+                    window.location.href = "menu.html";
+                }
+
+                mostrarUltimosMovimientos();
+
+            });
+
+        </script>
+
+    </body>
+
+</html>
