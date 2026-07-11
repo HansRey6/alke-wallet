@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+
+    <head>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>Wallet - Menú Principal</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+        <style>
+
+            body{
+                background:#f2f5f9;
+            }
+
+            .container{
+                max-width:400px;
+                margin-top:60px;
+            }
+
+            .card{
+                border-radius:15px;
+                box-shadow:0px 5px 15px rgba(0,0,0,.2);
+            }
+
+            h2{
+                text-align:center;
+                margin-bottom:20px;
+                font-weight:bold;
+            }
+
+            .saldo{
+                font-size:32px;
+                font-weight:bold;
+                color:#28a745;
+                text-align:center;
+                margin:20px 0;
+            }
+
+            .usuario{
+                text-align:center;
+                color:#6c757d;
+                margin-bottom:20px;
+            }
+
+            .btn{
+                width:100%;
+                margin-top:10px;
+            }
+
+        </style>
+
+    </head>
+
+    <body>
+
+        <div class="container">
+
+            <div class="card p-4">
+
+                <h2>Menú Principal</h2>
+
+                <p class="usuario">
+                    Bienvenido:
+                    <strong id="usuario"></strong>
+                </p>
+
+                <p class="text-center">
+                    Saldo Disponible
+                </p>
+
+                <div class="saldo" id="saldo">$0</div>
+
+                <button id="btnDepositar" class="btn btn-success">Depositar</button>
+                <button id="btnEnviar" class="btn btn-primary">Enviar Dinero</button>
+                <button id="btnMovimientos" class="btn btn-info">Últimos Movimientos</button>
+                <button id="btnCerrarSesion" class="btn btn-danger">Cerrar Sesión</button>
+
+                <div id="mensaje" class="alert" style="display:none;"></div>
+
+            </div>
+
+        </div>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
+
+        <script>
+
+            $(document).ready(function(){
+
+                const mensaje = $("#mensaje");
+
+                let usuario = localStorage.getItem("usuario");
+                if(usuario === null){
+
+                    window.location.href = "login.html";
+                    return;
+                }
+
+                let saldo = Number(localStorage.getItem("saldo")) || 0;
+
+                $("#usuario").text(usuario);
+                $("#saldo").text("$" + saldo.toLocaleString("es-CL"));
+                
+                $("#btnDepositar").click(irDepositar);
+                $("#btnEnviar").click(irEnviar);
+                $("#btnMovimientos").click(irMovimientos);
+                $("#btnCerrarSesion").click(cerrarSesion);
+            
+                function irDepositar(){
+
+                    mensaje
+                        .removeClass("alert-success alert-danger alert-info")
+                        .addClass("alert-info")
+                        .text("Redirigiendo a Depósito...")
+                        .show();
+
+                    setTimeout(function(){
+                        window.location.href = "deposit.html";
+                    },1000);
+
+                }
+
+                function irEnviar(){
+
+                    mensaje
+                        .removeClass("alert-success alert-danger alert-info")
+                        .addClass("alert-info")
+                        .text("Redirigiendo a Enviar Dinero...")
+                        .show();
+
+                    setTimeout(function(){
+                        window.location.href = "sendmoney.html";
+                    },1000);
+
+                }
+
+                function irMovimientos(){
+
+                    mensaje
+                        .removeClass("alert-success alert-danger alert-info")
+                        .addClass("alert-info")
+                        .text("Redirigiendo a Últimos Movimientos...")
+                        .show();
+
+                    setTimeout(function(){
+                        window.location.href = "transactions.html";
+                    },1000);
+
+                }
+
+                function cerrarSesion(){
+                    localStorage.removeItem("usuario");
+
+                    window.location.href="login.html";
+                }
+            });
+
+        </script>
+
+    </body>
+
+</html>
